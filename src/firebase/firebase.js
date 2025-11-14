@@ -12,6 +12,7 @@ const firebaseConfig = {
   measurementId: "G-J1ZQD7MPXK"
 };
 
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 

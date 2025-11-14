@@ -11,42 +11,42 @@ const Deals = () => {
   const [sortBy, setSortBy] = useState("discount");
 
   const deals = [
-    {
-      id: 1,
-      name: "Leather Handbag",
-      price: 99.99,
-      originalPrice: 199.99,
-      image: "/src/assets/backpack.jpg",
-      rating: 4.7,
-      discount: "50% OFF",
-    },
-    {
-      id: 2,
-      name: "Smart Fitness Watch",
-      price: 149.99,
-      originalPrice: 249.99,
-      image: "/src/assets/smartwatch.jpg",
-      rating: 4.8,
-      discount: "40% OFF",
-    },
-    {
-      id: 3,
-      name: "Noise Cancelling Headphones",
-      price: 199.99,
-      originalPrice: 299.99,
-      image: "/src/assets/headphones.jpg",
-      rating: 4.9,
-      discount: "35% OFF",
-    },
-    {
-      id: 4,
-      name: "Casual Sneakers",
-      price: 79.99,
-      originalPrice: 159.99,
-      image: "/src/assets/camera-lens.jpg",
-      rating: 4.5,
-      discount: "50% OFF",
-    },
+    // {
+    //   id: 1,
+    //   name: "Leather Handbag",
+    //   price: 99.99,
+    //   originalPrice: 199.99,
+    //   image: "/src/assets/backpack.jpg",
+    //   rating: 4.7,
+    //   discount: "50% OFF",
+    // },
+    // {
+    //   id: 2,
+    //   name: "Smart Fitness Watch",
+    //   price: 149.99,
+    //   originalPrice: 249.99,
+    //   image: "/src/assets/smartwatch.jpg",
+    //   rating: 4.8,
+    //   discount: "40% OFF",
+    // },
+    // {
+    //   id: 3,
+    //   name: "Noise Cancelling Headphones",
+    //   price: 199.99,
+    //   originalPrice: 299.99,
+    //   image: "/src/assets/headphones.jpg",
+    //   rating: 4.9,
+    //   discount: "35% OFF",
+    // },
+    // {
+    //   id: 4,
+    //   name: "Casual Sneakers",
+    //   price: 79.99,
+    //   originalPrice: 159.99,
+    //   image: "/src/assets/camera-lens.jpg",
+    //   rating: 4.5,
+    //   discount: "50% OFF",
+    // },
   ];
 
   return (

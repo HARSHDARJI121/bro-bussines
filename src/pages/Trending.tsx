@@ -11,42 +11,42 @@ const Trending = () => {
   const [sortBy, setSortBy] = useState("popularity");
 
   const products = [
-    {
-      id: 1,
-      name: "Streetwear Hoodie",
-      price: 79.99,
-      image: "/src/assets/headphones.jpg",
-      rating: 4.8,
-      reviews: 200,
-      tag: "Hot",
-    },
-    {
-      id: 2,
-      name: "Chunky Sneakers",
-      price: 129.99,
-      image: "/src/assets/backpack.jpg",
-      rating: 4.9,
-      reviews: 341,
-      tag: "Trending",
-    },
-    {
-      id: 3,
-      name: "Retro Sunglasses",
-      price: 49.99,
-      image: "/src/assets/camera-lens.jpg",
-      rating: 4.7,
-      reviews: 145,
-      tag: "Bestseller",
-    },
-    {
-      id: 4,
-      name: "Denim Oversized Jacket",
-      price: 159.99,
-      image: "/src/assets/smartwatch.jpg",
-      rating: 4.8,
-      reviews: 222,
-      tag: "Hot Pick",
-    },
+    // {
+    //   id: 1,
+    //   name: "Streetwear Hoodie",
+    //   price: 79.99,
+    //   image: "/src/assets/headphones.jpg",
+    //   rating: 4.8,
+    //   reviews: 200,
+    //   tag: "Hot",
+    // },
+    // {
+    //   id: 2,
+    //   name: "Chunky Sneakers",
+    //   price: 129.99,
+    //   image: "/src/assets/backpack.jpg",
+    //   rating: 4.9,
+    //   reviews: 341,
+    //   tag: "Trending",
+    // },
+    // {
+    //   id: 3,
+    //   name: "Retro Sunglasses",
+    //   price: 49.99,
+    //   image: "/src/assets/camera-lens.jpg",
+    //   rating: 4.7,
+    //   reviews: 145,
+    //   tag: "Bestseller",
+    // },
+    // {
+    //   id: 4,
+    //   name: "Denim Oversized Jacket",
+    //   price: 159.99,
+    //   image: "/src/assets/smartwatch.jpg",
+    //   rating: 4.8,
+    //   reviews: 222,
+    //   tag: "Hot Pick",
+    // },
   ];
 
   return (

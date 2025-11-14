@@ -74,7 +74,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </div>
 
         {/* Hover Actions */}
-        <div className={`absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 to-transparent transition-smooth ${
+        {/* <div className={`absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 to-transparent transition-smooth ${
           isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}>
           <div className="flex gap-2">
@@ -86,7 +86,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
               <Eye className="h-4 w-4" />
             </Button>
           </div>
-        </div>
+        </div> */}
       </div>
 
       <CardContent className="p-4">

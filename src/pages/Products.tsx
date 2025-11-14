@@ -1,95 +1,136 @@
-import { useState } from "react";
-import { Search, Filter, Grid3X3, List, ChevronDown } from "lucide-react";
-// import Header from "@/components/Header";
-import ProductCard from "@/components/ProductCard";
+import React, { useEffect, useState } from "react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "/bro-bussiness/bro-boss-commerce/src/firebase/firebase";
+import { useNavigate } from "react-router-dom";
+import { Search, Grid3X3, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
 
-const Products = () => {
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [sortBy, setSortBy] = useState('featured');
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  description?: string;
+  image: string;
+  category: string;
+}
 
-  // Sample products data - replace with real data from Supabase later
-  const products = [
-    {
-      id: 1,
-      name: "Premium Wireless Headphones",
-      price: 199.99,
-      originalPrice: 249.99,
-      image: "/src/assets/headphones.jpg",
-      rating: 4.8,
-      reviews: 256,
-      category: "Electronics",
-      isNew: false,
-      isOnSale: true,
-    },
-    {
-      id: 2,
-      name: "Smart Fitness Watch",
-      price: 299.99,
-      image: "/src/assets/smartwatch.jpg",
-      rating: 4.6,
-      reviews: 189,
-      category: "Electronics",
-      isNew: true,
-      isOnSale: false,
-    },
-    {
-      id: 3,
-      name: "Professional Camera Lens",
-      price: 899.99,
-      originalPrice: 1099.99,
-      image: "/src/assets/camera-lens.jpg",
-      rating: 4.9,
-      reviews: 87,
-      category: "Photography",
-      isNew: false,
-      isOnSale: true,
-    },
-    {
-      id: 4,
-      name: "Travel Backpack Pro",
-      price: 129.99,
-      image: "/src/assets/backpack.jpg",
-      rating: 4.7,
-      reviews: 203,
-      category: "Travel",
-      isNew: true,
-      isOnSale: false,
-    },
-    {
-      id: 5,
-      name: "Premium Wireless Headphones",
-      price: 199.99,
-      originalPrice: 249.99,
-      image: "/src/assets/headphones.jpg",
-      rating: 4.8,
-      reviews: 256,
-      category: "Electronics",
-      isNew: false,
-      isOnSale: true,
-    },
-    {
-      id: 6,
-      name: "Smart Fitness Watch",
-      price: 299.99,
-      image: "/src/assets/smartwatch.jpg",
-      rating: 4.6,
-      reviews: 189,
-      category: "Electronics",
-      isNew: true,
-      isOnSale: false,
-    },
-  ];
+const Products: React.FC = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [sortBy, setSortBy] = useState("featured");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const navigate = useNavigate();
 
-  const categories = ["All Categories", "Electronics", "Photography", "Travel", "Fashion", "Home", "Sports"];
+  // ✅ Firestore categories (match admin-added names)
+  const firestoreCategories = ["electronics", "fashion", "home-&-garden", "sports"];
+
+  // ✅ Dropdown categories
+  const categories = ["All Categories", "Electronics", "Fashion", "Home & Garden", "Sports"];
+
+  // ✅ Fetch all products from Firestore
+  useEffect(() => {
+    const fetchAllProducts = async () => {
+      try {
+        let allProducts: Product[] = [];
+
+        for (const category of firestoreCategories) {
+          const querySnapshot = await getDocs(collection(db, "products", category, "items"));
+
+          const categoryProducts = querySnapshot.docs.map((doc) => ({
+            id: doc.id,
+            category,
+            ...doc.data(),
+          })) as Product[];
+
+          allProducts = [...allProducts, ...categoryProducts];
+        }
+
+        setProducts(allProducts);
+      } catch (error) {
+        console.error("❌ Error fetching all products:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAllProducts();
+  }, []);
+
+  // ✅ Filter by category + search term
+  const filteredProducts = products.filter((product) => {
+    const normalize = (str: string) =>
+      str.toLowerCase().replace(/\s+/g, "-").replace(/&/g, "-and-");
+
+    const matchesCategory =
+      selectedCategory === "all" ||
+      selectedCategory === "All Categories" ||
+      normalize(product.category) === normalize(selectedCategory);
+
+    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+
+    return matchesCategory && matchesSearch;
+  });
+
+  // ✅ Sort by price
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortBy === "price-low") return a.price - b.price;
+    if (sortBy === "price-high") return b.price - a.price;
+    return 0;
+  });
+
+  // ✅ Loading Spinner
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-600">
+        Loading products...
+      </div>
+    );
+  }
+
+  // ✅ Product Card Renderer (Inline)
+  const ProductCard = ({ product }: { product: Product }) => {
+    const handleClick = () => {
+      // Navigate to product details page and pass product info
+      navigate(`/product/${product.id}`, { state: { product } });
+    };
+
+    return (
+      <Card
+        onClick={handleClick}
+        className="cursor-pointer group overflow-hidden hover:shadow-lg transition-transform hover:-translate-y-1"
+      >
+        <div className="aspect-square overflow-hidden">
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+          />
+        </div>
+        <CardContent className="p-4 space-y-2">
+          <h3 className="font-semibold text-lg group-hover:text-primary transition">
+            {product.name}
+          </h3>
+          <p className="text-sm text-gray-500 capitalize">{product.category}</p>
+          <p className="font-bold text-primary">₹{product.price}</p>
+        </CardContent>
+      </Card>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background">
-      {/* <Header /> */}
-      
-      {/* Hero Section */}
+      {/* 🟢 Hero Section */}
       <section className="bg-gradient-hero text-white py-20">
         <div className="container mx-auto px-4 text-center">
           <h1 className="text-5xl font-bold mb-6">Our Products</h1>
@@ -99,60 +140,66 @@ const Products = () => {
         </div>
       </section>
 
-      {/* Filters & Search */}
-      <section className="py-8 border-b border-border">
+      {/* 🟣 Filters & Search */}
+      <section className="py-8 border-b border-border bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="flex flex-col lg:flex-row gap-6 items-center justify-between">
-            {/* Search */}
+            {/* 🔍 Search Bar */}
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
                 placeholder="Search products..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
               />
             </div>
 
-            {/* Filters */}
+            {/* 🧭 Filters */}
             <div className="flex items-center gap-4 flex-wrap">
-              <Select>
+              {/* Category Filter */}
+              <Select onValueChange={(value) => setSelectedCategory(value)} value={selectedCategory}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((category) => (
-                    <SelectItem key={category} value={category.toLowerCase()}>
+                    <SelectItem
+                      key={category}
+                      value={category === "All Categories" ? "all" : category}
+                    >
                       {category}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
 
+              {/* Sort Filter */}
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-48">
-                  <SelectValue />
+                  <SelectValue placeholder="Sort By" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="featured">Featured</SelectItem>
                   <SelectItem value="price-low">Price: Low to High</SelectItem>
                   <SelectItem value="price-high">Price: High to Low</SelectItem>
-                  <SelectItem value="rating">Best Rating</SelectItem>
-                  <SelectItem value="newest">Newest</SelectItem>
                 </SelectContent>
               </Select>
 
+              {/* Grid/List Toggle */}
               <div className="flex bg-muted rounded-lg p-1">
                 <Button
-                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                  variant={viewMode === "grid" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setViewMode('grid')}
+                  onClick={() => setViewMode("grid")}
                   className="h-8 w-8 p-0"
                 >
                   <Grid3X3 className="h-4 w-4" />
                 </Button>
                 <Button
-                  variant={viewMode === 'list' ? 'default' : 'ghost'}
+                  variant={viewMode === "list" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setViewMode('list')}
+                  onClick={() => setViewMode("list")}
                   className="h-8 w-8 p-0"
                 >
                   <List className="h-4 w-4" />
@@ -163,38 +210,36 @@ const Products = () => {
         </div>
       </section>
 
-      {/* Products Grid */}
+      {/* 🟢 Products Grid */}
       <main className="py-12">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between mb-8">
             <h2 className="text-2xl font-bold">
-              Showing {products.length} products
+              Showing {filteredProducts.length} products
             </h2>
           </div>
 
-          <div className={`grid gap-6 ${
-            viewMode === 'grid' 
-              ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' 
-              : 'grid-cols-1'
-          }`}>
-            {products.map((product) => (
-              <ProductCard 
-                key={product.id} 
-                product={product}
-              />
-            ))}
-          </div>
-
-          {/* Load More */}
-          <div className="text-center mt-12">
-            <Button size="lg" className="bg-gradient-primary hover:shadow-glow">
-              Load More Products
-            </Button>
-          </div>
+          {filteredProducts.length === 0 ? (
+            <p className="text-center text-gray-500 mt-12">
+              No products found matching your criteria.
+            </p>
+          ) : (
+            <div
+              className={`grid gap-6 ${
+                viewMode === "grid"
+                  ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid-cols-1"
+              }`}
+            >
+              {sortedProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
         </div>
       </main>
 
-      {/* Newsletter */}
+      {/* 🟣 Newsletter Section */}
       <section className="bg-gradient-primary text-white py-16">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl font-bold mb-4">Stay Updated</h2>

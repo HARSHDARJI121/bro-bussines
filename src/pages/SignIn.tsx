@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { 
-  User as UserIcon, 
-  Mail, 
-  Lock, 
-  Eye, 
-  EyeOff, 
+import {
+  User as UserIcon,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
   ArrowRight,
   CheckCircle,
   AlertCircle,
   Loader2,
   Sparkles,
-  ShieldCheck
+  ShieldCheck,
 } from "lucide-react";
 
 import { auth, db } from "@/firebase/firebase";
@@ -25,6 +25,8 @@ import {
   onAuthStateChanged,
   signOut,
   User,
+  signInWithRedirect,
+  getRedirectResult,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 
@@ -57,7 +59,9 @@ const SignIn: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>(
+    {}
+  );
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [allowRedirect, setAllowRedirect] = useState(false);
   const [userWantsToStay, setUserWantsToStay] = useState(false);
@@ -66,16 +70,18 @@ const SignIn: React.FC = () => {
   // Real-time validation
   const validateField = (name: string, value: string): string => {
     switch (name) {
-      case 'name':
-        return value.length < 2 ? 'Name must be at least 2 characters' : '';
-      case 'email':
-        return !/\S+@\S+\.\S+/.test(value) ? 'Invalid email format' : '';
-      case 'password':
-        return value.length < 6 ? 'Password must be at least 6 characters' : '';
-      case 'phone':
-        return value && !/^\+?[\d\s\-\(\)]{10,}$/.test(value) ? 'Invalid phone format' : '';
+      case "name":
+        return value.length < 2 ? "Name must be at least 2 characters" : "";
+      case "email":
+        return !/\S+@\S+\.\S+/.test(value) ? "Invalid email format" : "";
+      case "password":
+        return value.length < 6 ? "Password must be at least 6 characters" : "";
+      case "phone":
+        return value && !/^\+?[\d\s\-\(\)]{10,}$/.test(value)
+          ? "Invalid phone format"
+          : "";
       default:
-        return '';
+        return "";
     }
   };
 
@@ -87,9 +93,9 @@ const SignIn: React.FC = () => {
     if (error) setError("");
     if (success) setSuccess("");
     const fieldError = validateField(name, value);
-    setValidationErrors(prev => ({
+    setValidationErrors((prev) => ({
       ...prev,
-      [name]: fieldError
+      [name]: fieldError,
     }));
   };
 
@@ -100,11 +106,21 @@ const SignIn: React.FC = () => {
     if (/[a-z]/.test(password)) strength += 1;
     if (/[0-9]/.test(password)) strength += 1;
     if (/[^A-Za-z0-9]/.test(password)) strength += 1;
-    
-    const levels = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'];
-    const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-blue-500', 'bg-green-500'];
-    
-    return { level: levels[strength] || 'Very Weak', color: colors[strength] || 'bg-gray-300', strength };
+
+    const levels = ["Very Weak", "Weak", "Fair", "Good", "Strong"];
+    const colors = [
+      "bg-red-500",
+      "bg-orange-500",
+      "bg-yellow-500",
+      "bg-blue-500",
+      "bg-green-500",
+    ];
+
+    return {
+      level: levels[strength] || "Very Weak",
+      color: colors[strength] || "bg-gray-300",
+      strength,
+    };
   };
 
   const saveUserToFirestore = async (user: User, extraData?: any) => {
@@ -126,32 +142,43 @@ const SignIn: React.FC = () => {
         preferences: {
           notifications: true,
           marketing: false,
-          theme: 'light'
-        }
+          theme: "light",
+        },
       });
     } else {
-      await setDoc(userRef, {
-        lastLogin: serverTimestamp()
-      }, { merge: true });
+      await setDoc(
+        userRef,
+        {
+          lastLogin: serverTimestamp(),
+        },
+        { merge: true }
+      );
     }
   };
 
   const validateForm = (): boolean => {
     const errors: ValidationErrors = {};
-    
+
     if (isRegister) {
-      if (!form.name) errors.name = 'Name is required';
-      else if (form.name.length < 2) errors.name = 'Name must be at least 2 characters';
+      if (!form.name) errors.name = "Name is required";
+      else if (form.name.length < 2)
+        errors.name = "Name must be at least 2 characters";
     }
-    
-    if (!form.email) errors.email = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(form.email)) errors.email = 'Invalid email format';
-    
-    if (!form.password) errors.password = 'Password is required';
-    else if (form.password.length < 6) errors.password = 'Password must be at least 6 characters';
-    
-    if (isRegister && form.phone && !/^\+?[\d\s\-\(\)]{10,}$/.test(form.phone)) {
-      errors.phone = 'Invalid phone format';
+
+    if (!form.email) errors.email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(form.email))
+      errors.email = "Invalid email format";
+
+    if (!form.password) errors.password = "Password is required";
+    else if (form.password.length < 6)
+      errors.password = "Password must be at least 6 characters";
+
+    if (
+      isRegister &&
+      form.phone &&
+      !/^\+?[\d\s\-\(\)]{10,}$/.test(form.phone)
+    ) {
+      errors.phone = "Invalid phone format";
     }
 
     setValidationErrors(errors);
@@ -162,9 +189,9 @@ const SignIn: React.FC = () => {
     e.preventDefault();
     setError("");
     setSuccess("");
-    
+
     if (!validateForm()) return;
-    
+
     setIsLoading(true);
 
     try {
@@ -182,15 +209,15 @@ const SignIn: React.FC = () => {
           phone: form.phone,
           gender: form.gender,
         });
-        
+
         setSuccess("Account created successfully! Welcome to Jenico Mart!");
-        
+
         const userData = {
           uid: user.uid,
           name: form.name,
           email: user.email,
           photoURL: user.photoURL,
-          isNewUser: true
+          isNewUser: true,
         };
         localStorage.setItem("user", JSON.stringify(userData));
         localStorage.removeItem("forceLogout"); // allow login
@@ -203,15 +230,15 @@ const SignIn: React.FC = () => {
           form.password
         );
         await saveUserToFirestore(userCredential.user);
-        
+
         setSuccess("Welcome back! Redirecting to dashboard...");
-        
+
         const userData = {
           uid: userCredential.user.uid,
           name: userCredential.user.displayName,
           email: userCredential.user.email,
           photoURL: userCredential.user.photoURL,
-          isNewUser: false
+          isNewUser: false,
         };
         localStorage.setItem("user", JSON.stringify(userData));
         localStorage.removeItem("forceLogout"); // allow login
@@ -220,30 +247,31 @@ const SignIn: React.FC = () => {
       }
     } catch (err: any) {
       let errorMessage = "An error occurred. Please try again.";
-      
+
       switch (err.code) {
-        case 'auth/email-already-in-use':
-          errorMessage = 'Email is already registered. Try logging in instead.';
+        case "auth/email-already-in-use":
+          errorMessage = "Email is already registered. Try logging in instead.";
           break;
-        case 'auth/weak-password':
-          errorMessage = 'Password is too weak. Use at least 6 characters.';
+        case "auth/weak-password":
+          errorMessage = "Password is too weak. Use at least 6 characters.";
           break;
-        case 'auth/invalid-email':
-          errorMessage = 'Invalid email address format.';
+        case "auth/invalid-email":
+          errorMessage = "Invalid email address format.";
           break;
-        case 'auth/user-not-found':
-          errorMessage = 'No account found with this email. Please register first.';
+        case "auth/user-not-found":
+          errorMessage =
+            "No account found with this email. Please register first.";
           break;
-        case 'auth/wrong-password':
-          errorMessage = 'Incorrect password. Please try again.';
+        case "auth/wrong-password":
+          errorMessage = "Incorrect password. Please try again.";
           break;
-        case 'auth/too-many-requests':
-          errorMessage = 'Too many failed attempts. Please try again later.';
+        case "auth/too-many-requests":
+          errorMessage = "Too many failed attempts. Please try again later.";
           break;
         default:
           errorMessage = err.message;
       }
-      
+
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -251,38 +279,180 @@ const SignIn: React.FC = () => {
   };
 
   const googleLogin = async () => {
+  setError("");
+  setSuccess("");
+  setIsLoading(true);
+
+  const provider = new GoogleAuthProvider();
+
+  try {
+    // Try popup method first
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+
+    await saveUserToFirestore(user);
+
+    const userData = {
+      uid: user.uid,
+      name: user.displayName,
+      email: user.email,
+      photoURL: user.photoURL,
+      isNewUser: false,
+    };
+
+    localStorage.setItem("user", JSON.stringify(userData));
+    localStorage.removeItem("forceLogout");
+
+    setSuccess("Successfully signed in with Google! Redirecting...");
+    setAllowRedirect(true);
+    setTimeout(() => navigate("/"), 1000);
+  } catch (err: any) {
+    console.error("Google Sign-In Error:", err);
+    
+    // If COOP error, fall back to redirect method
+    if (
+      err.code === "auth/popup-blocked" ||
+      err.code === "auth/cancelled-popup-request" ||
+      err.message?.includes("Cross-Origin-Opener-Policy")
+    ) {
+      console.log("Popup blocked, using redirect method...");
+      try {
+        await signInWithRedirect(auth, provider);
+        return; // Method will redirect, so no further code executes
+      } catch (redirectErr: any) {
+        console.error("Redirect Sign-In Error:", redirectErr);
+        setError("Unable to sign in. Please try again.");
+      }
+    }
+
+    let errorMessage = "Google sign-in failed. Please try again.";
+
+    if (err.code === "auth/popup-closed-by-user") {
+      errorMessage = "Sign-in popup closed before completing login.";
+    } else if (err.code === "auth/cancelled-popup-request") {
+      errorMessage = "Another sign-in popup was already open.";
+    }
+
+    setError(errorMessage);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+const SignIn = () => {
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [allowRedirect, setAllowRedirect] = useState(false);
+  const navigate = useNavigate();
+
+  // ✅ Handle redirect result when component mounts
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          const user = result.user;
+          await saveUserToFirestore(user);
+
+          const userData = {
+            uid: user.uid,
+            name: user.displayName,
+            email: user.email,
+            photoURL: user.photoURL,
+            isNewUser: false,
+          };
+
+          localStorage.setItem("user", JSON.stringify(userData));
+          localStorage.removeItem("forceLogout");
+          
+          setSuccess("Successfully signed in with Google! Redirecting...");
+          setTimeout(() => navigate("/"), 1000);
+        }
+      } catch (err) {
+        console.error("Redirect result error:", err);
+        setError("Sign-in failed. Please try again.");
+      }
+    };
+
+    handleRedirectResult();
+  }, []); // Empty dependency array - runs once on mount
+
+  const googleLogin = async () => {
     setError("");
     setSuccess("");
     setIsLoading(true);
+
     const provider = new GoogleAuthProvider();
-    provider.addScope('profile');
-    provider.addScope('email');
 
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
       await saveUserToFirestore(user);
-      
+
       const userData = {
         uid: user.uid,
         name: user.displayName,
         email: user.email,
         photoURL: user.photoURL,
-        isNewUser: false
+        isNewUser: false,
       };
+
       localStorage.setItem("user", JSON.stringify(userData));
-      localStorage.removeItem("forceLogout"); // allow login
-      
+      localStorage.removeItem("forceLogout");
+
       setSuccess("Successfully signed in with Google! Redirecting...");
       setAllowRedirect(true);
       setTimeout(() => navigate("/"), 1000);
     } catch (err: any) {
-      setError("Google sign-in failed. Please try again.");
+      console.error("Google Sign-In Error:", err);
+      
+      // Fall back to redirect if popup fails
+      if (
+        err.code === "auth/popup-blocked" ||
+        err.code === "auth/cancelled-popup-request" ||
+        err.message?.includes("Cross-Origin-Opener-Policy")
+      ) {
+        console.log("Popup blocked, using redirect method...");
+        try {
+          await signInWithRedirect(auth, provider);
+          return; // Will redirect and come back to useEffect
+        } catch (redirectErr: any) {
+          console.error("Redirect Sign-In Error:", redirectErr);
+          setError("Unable to sign in. Please try again.");
+        }
+      }
+
+      let errorMessage = "Google sign-in failed. Please try again.";
+
+      if (err.code === "auth/popup-closed-by-user") {
+        errorMessage = "Sign-in popup closed before completing login.";
+      } else if (err.code === "auth/cancelled-popup-request") {
+        errorMessage = "Another sign-in popup was already open.";
+      }
+
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const saveUserToFirestore = async (user: any) => {
+    // Your existing saveUserToFirestore implementation
+  };
+
+  return (
+    <div>
+      {/* Your existing JSX */}
+      {error && <div className="error">{error}</div>}
+      {success && <div className="success">{success}</div>}
+      <button onClick={googleLogin} disabled={isLoading}>
+        {isLoading ? "Signing in..." : "Sign in with Google"}
+      </button>
+    </div>
+  );
+};
 
   const handleLogout = async () => {
     try {
@@ -380,46 +550,51 @@ const SignIn: React.FC = () => {
               {isRegister ? "Join Jenico Mart" : "Welcome Back"}
             </h2>
             <p className="text-gray-600 text-sm">
-              {isRegister 
-                ? "Create your account and start shopping" 
-                : "Sign in to continue your shopping journey"
-              }
+              {isRegister
+                ? "Create your account and start shopping"
+                : "Sign in to continue your shopping journey"}
             </p>
           </div>
 
-          {currentUser && !isCheckingAuth && !userWantsToStay && !allowRedirect && (
-            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-              <div className="flex items-center space-x-3 mb-3">
-                <CheckCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />
-                <div>
-                  <p className="text-blue-800 font-medium text-sm">You're already signed in!</p>
-                  <p className="text-blue-600 text-sm">
-                    Signed in as: {currentUser.displayName || currentUser.email}
-                  </p>
+          {currentUser &&
+            !isCheckingAuth &&
+            !userWantsToStay &&
+            !allowRedirect && (
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                <div className="flex items-center space-x-3 mb-3">
+                  <CheckCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-blue-800 font-medium text-sm">
+                      You're already signed in!
+                    </p>
+                    <p className="text-blue-600 text-sm">
+                      Signed in as:{" "}
+                      {currentUser.displayName || currentUser.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex space-x-2">
+                  <Button
+                    size="sm"
+                    onClick={() => navigate("/")}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    Go to Dashboard
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setUserWantsToStay(true);
+                      handleLogout();
+                    }}
+                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                  >
+                    Sign Out & Switch Account
+                  </Button>
                 </div>
               </div>
-              <div className="flex space-x-2">
-                <Button
-                  size="sm"
-                  onClick={() => navigate("/")}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  Go to Dashboard
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setUserWantsToStay(true);
-                    handleLogout();
-                  }}
-                  className="border-blue-300 text-blue-700 hover:bg-blue-50"
-                >
-                  Sign Out & Switch Account
-                </Button>
-              </div>
-            </div>
-          )}
+            )}
 
           {success && (
             <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl flex items-center space-x-2">
@@ -427,7 +602,7 @@ const SignIn: React.FC = () => {
               <span className="text-green-700 text-sm">{success}</span>
             </div>
           )}
-          
+
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center space-x-2">
               <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
@@ -479,7 +654,9 @@ const SignIn: React.FC = () => {
                   />
                 </div>
                 {validationErrors.name && (
-                  <p className="text-red-500 text-xs mt-1">{validationErrors.name}</p>
+                  <p className="text-red-500 text-xs mt-1">
+                    {validationErrors.name}
+                  </p>
                 )}
               </div>
             )}
@@ -500,7 +677,9 @@ const SignIn: React.FC = () => {
                 />
               </div>
               {validationErrors.email && (
-                <p className="text-red-500 text-xs mt-1">{validationErrors.email}</p>
+                <p className="text-red-500 text-xs mt-1">
+                  {validationErrors.email}
+                </p>
               )}
             </div>
 
@@ -531,18 +710,24 @@ const SignIn: React.FC = () => {
                 />
               </div>
               {validationErrors.password && (
-                <p className="text-red-500 text-xs mt-1">{validationErrors.password}</p>
+                <p className="text-red-500 text-xs mt-1">
+                  {validationErrors.password}
+                </p>
               )}
               {form.password && (
                 <div className="mt-1 h-2 rounded-xl bg-gray-200 overflow-hidden">
                   <div
                     className={`h-2 ${passwordStrength.color} transition-all duration-300`}
-                    style={{ width: `${(passwordStrength.strength / 5) * 100}%` }}
+                    style={{
+                      width: `${(passwordStrength.strength / 5) * 100}%`,
+                    }}
                   ></div>
                 </div>
               )}
               {form.password && (
-                <p className="text-xs text-gray-500 mt-1">Strength: {passwordStrength.level}</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Strength: {passwordStrength.level}
+                </p>
               )}
             </div>
 
@@ -562,7 +747,9 @@ const SignIn: React.FC = () => {
                   />
                 </div>
                 {validationErrors.phone && (
-                  <p className="text-red-500 text-xs mt-1">{validationErrors.phone}</p>
+                  <p className="text-red-500 text-xs mt-1">
+                    {validationErrors.phone}
+                  </p>
                 )}
               </div>
             )}
@@ -582,7 +769,9 @@ const SignIn: React.FC = () => {
             </Button>
 
             <p className="text-sm text-gray-500 text-center mt-3">
-              {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
+              {isRegister
+                ? "Already have an account?"
+                : "Don't have an account?"}{" "}
               <span
                 className="text-teal-600 font-semibold cursor-pointer hover:underline"
                 onClick={() => setIsRegister(!isRegister)}
