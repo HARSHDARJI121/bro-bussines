@@ -5,6 +5,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+// Scroll To Top Component
+import ScrollToTop from "./components/ScrollToTop";
+
 // ✅ Pages
 import Index from "./pages/Index";
 import Products from "./pages/Products";
@@ -26,17 +29,18 @@ import SimpleSignInTest from "./pages/SimpleSignInTest";
 import CompleteRegistration from "./pages/CompleteRegistration";
 import NotFound from "./pages/NotFound";
 
-// ✅ Admin Pages
+// Admin Pages
 import AdminPage from "./pages/admin/page";
 import AdminProducts from "./pages/admin/products/page";
 import AdminOrders from "./pages/admin/orders/page";
 import AdminUsers from "./pages/admin/users/page";
 import AdminProductsAddProduct from "./pages/admin/products/Addproduct";
 
-// ✅ Components
+// Components
 import Header from "./components/Header";
 import ProtectedAdminRoute from "./components/AdminProtectedRoute";
-// ✅ Loading Spinner
+
+// Loading Spinner
 const LoadingSpinner = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
     <div className="flex items-center space-x-2">
@@ -46,7 +50,6 @@ const LoadingSpinner = () => (
   </div>
 );
 
-// ✅ Debug Info (only visible in dev)
 const DebugInfo = () => {
   const location = useLocation();
   if (process.env.NODE_ENV !== "development") return null;
@@ -59,19 +62,15 @@ const DebugInfo = () => {
   );
 };
 
-// ✅ Error Boundary for safety
-class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean; error: any }
-> {
+class ErrorBoundary extends React.Component {
   state = { hasError: false, error: null };
 
-  static getDerivedStateFromError(error: any) {
+  static getDerivedStateFromError(error) {
     console.error("ErrorBoundary caught:", error);
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: any, errorInfo: any) {
+  componentDidCatch(error, errorInfo) {
     console.error("Error caught by boundary:", error, errorInfo);
   }
 
@@ -108,7 +107,6 @@ class ErrorBoundary extends React.Component<
   }
 }
 
-// ✅ React Query setup
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -119,10 +117,10 @@ const queryClient = new QueryClient({
   },
 });
 
-// ✅ Main App Content
 const AppContent = () => (
   <div className="min-h-screen bg-gray-50 flex flex-col">
     <Header />
+
     <main className="flex-1">
       <Suspense fallback={<LoadingSpinner />}>
         <Routes>
@@ -144,12 +142,9 @@ const AppContent = () => (
           <Route path="/deals" element={<Deals />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signin-test" element={<SimpleSignInTest />} />
-          <Route
-            path="/complete-registration"
-            element={<CompleteRegistration />}
-          />
+          <Route path="/complete-registration" element={<CompleteRegistration />} />
 
-          {/* Admin Routes (Protected) */}
+          {/* Admin Protected Routes */}
           <Route
             path="/admin"
             element={
@@ -191,16 +186,16 @@ const AppContent = () => (
             }
           />
 
-          {/* 404 Page */}
+          {/* 404 */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+
       <DebugInfo />
     </main>
   </div>
 );
 
-// ✅ Final App
 const App = () => {
   return (
     <ErrorBoundary>
@@ -208,9 +203,14 @@ const App = () => {
         <TooltipProvider>
           <Toaster />
           <Sonner />
+
           <BrowserRouter>
+            {/* 🚀 Scroll to Top on Route Change */}
+            <ScrollToTop />
+
             <AppContent />
           </BrowserRouter>
+
         </TooltipProvider>
       </QueryClientProvider>
     </ErrorBoundary>

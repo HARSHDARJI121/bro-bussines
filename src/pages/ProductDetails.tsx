@@ -16,9 +16,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { getDoc, doc } from "firebase/firestore";
 import { db } from "@/firebase/firebase";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "@/firebase/firebase";
+import { setDoc, updateDoc, getDoc, doc } from "firebase/firestore";
+
 
 type Product = {
   id: string;
@@ -109,49 +112,35 @@ const ProductDetails = () => {
 
   // ✅ Add to Cart (Local Storage Logic)
   const handleAddToCart = () => {
-    if (!product) return;
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      alert("Please login first");
+      navigate("/login");
+      return;
+    }
 
-    // Require login before cart (optional)
-    requireAuth(() => {
-      const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    const cartRef = doc(db, "users", user.uid, "cart", product.id);
 
-      const existingItem = cart.find((item: any) => item.id === product.id);
+    const existing = await getDoc(cartRef);
 
-      let updatedCart;
-      if (existingItem) {
-        updatedCart = cart.map((item: any) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      } else {
-        updatedCart = [
-          ...cart,
-          {
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            image:
-              product.images && product.images.length > 0
-                ? product.images[0]
-                : "/placeholder.jpg",
-            quantity,
-            stockCount: product.stockCount || 10,
-            inStock: product.inStock,
-            originalPrice: product.originalPrice,
-          },
-        ];
-      }
+    if (existing.exists()) {
+      await updateDoc(cartRef, {
+        quantity: (existing.data().quantity || 1) + quantity,
+      });
+    } else {
+      await setDoc(cartRef, {
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.images?.[0] || "/placeholder.jpg",
+        quantity: quantity,
+      });
+    }
 
-      localStorage.setItem("cart", JSON.stringify(updatedCart));
-
-      // Show quick alert or toast (replace with toast if you use shadcn/toast)
-      alert(`✅ ${product.name} added to cart!`);
-
-      // Navigate to cart page
-      navigate("/cart");
-    });
-  };
+    alert("Added to cart");
+    navigate("/cart");
+  });
+};
 
   const handleBuyNow = () => {
     if (!product) return;

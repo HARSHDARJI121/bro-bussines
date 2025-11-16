@@ -40,11 +40,20 @@ const Index: React.FC = () => {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {features.map((feature, index) => (
-              <Card key={index} className="text-center border-none bg-transparent">
+              <Card
+                key={index}
+                className="text-center border-none bg-transparent"
+              >
                 <CardContent className="pt-6">
-                  <div className="text-primary mb-4 flex justify-center">{feature.icon}</div>
-                  <h3 className="font-semibold text-lg mb-2">{feature.title}</h3>
-                  <p className="text-muted-foreground text-sm">{feature.description}</p>
+                  <div className="text-primary mb-4 flex justify-center">
+                    {feature.icon}
+                  </div>
+                  <h3 className="font-semibold text-lg mb-2">
+                    {feature.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm">
+                    {feature.description}
+                  </p>
                 </CardContent>
               </Card>
             ))}
@@ -55,13 +64,18 @@ const Index: React.FC = () => {
       {/* ✅ Categories Section */}
       <section className="py-16 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl font-bold text-gray-800 mb-10 text-center">Shop by Categories</h2>
+          <h2 className="text-4xl font-bold text-gray-800 mb-10 text-center">
+            Shop by Categories
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {categories.map((category) => (
               <div
                 key={category.name}
-                onClick={() => navigate(category.path)} // ✅ redirect to category page
+                onClick={() => {
+                  navigate(category.path); // ✅ navigate first
+                  window.scrollTo(0, 0); // ✅ then scroll to top
+                }}
                 className="group relative cursor-pointer bg-white rounded-xl overflow-hidden shadow hover:shadow-lg transition-all duration-300"
               >
                 {/* Image */}
@@ -90,7 +104,8 @@ const Index: React.FC = () => {
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-4xl font-bold mb-4">Featured Products</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
-            Discover our handpicked selection of premium products at unbeatable prices
+            Discover our handpicked selection of premium products at unbeatable
+            prices
           </p>
 
           <Button
@@ -108,7 +123,8 @@ const Index: React.FC = () => {
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-4xl font-bold mb-4">Stay Updated</h2>
           <p className="text-lg mb-8 opacity-90 max-w-2xl mx-auto">
-            Subscribe to our newsletter and be the first to know about new arrivals and exclusive offers.
+            Subscribe to our newsletter and be the first to know about new
+            arrivals and exclusive offers.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
@@ -137,7 +153,8 @@ const Index: React.FC = () => {
                 Jenico Mart
               </h3>
               <p className="text-white/80 mb-4">
-                Your trusted online marketplace for premium products and exceptional service.
+                Your trusted online marketplace for premium products and
+                exceptional service.
               </p>
             </div>
 
@@ -145,11 +162,40 @@ const Index: React.FC = () => {
             <div>
               <h4 className="font-semibold mb-4">Quick Links</h4>
               <ul className="space-y-2 text-white/80">
-                <li><a href="/about" className="hover:text-secondary transition">About Us</a></li>
-                <li><a href="/contact" className="hover:text-secondary transition">Contact</a></li>
-                <li><a href="/cart" className="hover:text-secondary transition">Shopping Cart</a></li>
-                <li><a href="/privacy-policy" className="hover:text-secondary transition">Privacy Policy</a></li>
-                <li><a href="/terms-of-service" className="hover:text-secondary transition">Terms of Service</a></li>
+                <li>
+                  <a href="/about" className="hover:text-secondary transition">
+                    About Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/contact"
+                    className="hover:text-secondary transition"
+                  >
+                    Contact
+                  </a>
+                </li>
+                <li>
+                  <a href="/cart" className="hover:text-secondary transition">
+                    Shopping Cart
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/privacy-policy"
+                    className="hover:text-secondary transition"
+                  >
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/terms-of-service"
+                    className="hover:text-secondary transition"
+                  >
+                    Terms of Service
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -157,10 +203,35 @@ const Index: React.FC = () => {
             <div>
               <h4 className="font-semibold mb-4">Categories</h4>
               <ul className="space-y-2 text-white/80">
-                <li><a href="/electronics" className="hover:text-secondary transition">Electronics</a></li>
-                <li><a href="/fashion" className="hover:text-secondary transition">Fashion</a></li>
-                <li><a href="/home-garden" className="hover:text-secondary transition">Home & Garden</a></li>
-                <li><a href="/sports" className="hover:text-secondary transition">Sports</a></li>
+                <li>
+                  <a
+                    href="/electronics"
+                    className="hover:text-secondary transition"
+                  >
+                    Electronics
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/fashion"
+                    className="hover:text-secondary transition"
+                  >
+                    Fashion
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/home-garden"
+                    className="hover:text-secondary transition"
+                  >
+                    Home & Garden
+                  </a>
+                </li>
+                <li>
+                  <a href="/sports" className="hover:text-secondary transition">
+                    Sports
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -168,10 +239,35 @@ const Index: React.FC = () => {
             <div>
               <h4 className="font-semibold mb-4">Customer Service</h4>
               <ul className="space-y-2 text-white/80">
-                <li><a href="/contact" className="hover:text-secondary transition">Contact Support</a></li>
-                <li><a href="/privacy-policy" className="hover:text-secondary transition">Privacy Policy</a></li>
-                <li><a href="/terms-of-service" className="hover:text-secondary transition">Terms of Service</a></li>
-                <li><a href="/about" className="hover:text-secondary transition">About Us</a></li>
+                <li>
+                  <a
+                    href="/contact"
+                    className="hover:text-secondary transition"
+                  >
+                    Contact Support
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/privacy-policy"
+                    className="hover:text-secondary transition"
+                  >
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/terms-of-service"
+                    className="hover:text-secondary transition"
+                  >
+                    Terms of Service
+                  </a>
+                </li>
+                <li>
+                  <a href="/about" className="hover:text-secondary transition">
+                    About Us
+                  </a>
+                </li>
               </ul>
             </div>
           </div>

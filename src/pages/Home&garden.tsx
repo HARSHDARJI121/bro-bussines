@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { db } from "@/firebase/firebase"; // ✅ fixed alias import
+import { db } from "@/firebase/firebase";
 
 import {
   Search,
@@ -10,9 +10,10 @@ import {
   Flower2,
   Trees,
   Sprout,
-  Leaf,
-  Droplets,
   Home,
+  Droplets,
+  X,
+  Filter,
 } from "lucide-react";
 
 import ProductCard from "@/components/ProductCard";
@@ -36,39 +37,39 @@ interface Product {
   description?: string;
   category?: string;
   createdAt?: any;
-  brand?: string;
-  rating?: number;
-  reviews?: number;
 }
 
 const HomeGarden: React.FC = () => {
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // UI States
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState("featured");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [priceRange, setPriceRange] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
 
-  // ✅ Fetch Home & Garden products in real-time
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
   useEffect(() => {
-    const homeGardenRef = collection(db, "products", "home-&-garden", "items");
-    const q = query(homeGardenRef, orderBy("createdAt", "desc"));
+    const ref = collection(db, "products", "home-&-garden", "items");
+    const q = query(ref, orderBy("createdAt", "desc"));
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        const fetched = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })) as Product[];
-
-        setProducts(fetched);
+        setProducts(
+          snapshot.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as Product[]
+        );
         setLoading(false);
       },
       (error) => {
-        console.error("Error fetching Home & Garden products:", error);
+        console.error("Error loading Home & Garden:", error);
         setLoading(false);
       }
     );
@@ -76,44 +77,38 @@ const HomeGarden: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  // ✅ Categories for Home & Garden
+  // Categories Matching Fashion Style
   const categories = [
-    { id: "all", name: "All Products", icon: Home },
+    { id: "all", name: "All Items", icon: Home },
     { id: "plants", name: "Plants", icon: Sprout },
-    { id: "decor", name: "Home Decor", icon: Flower2 },
+    { id: "decor", name: "Decor", icon: Flower2 },
     { id: "furniture", name: "Furniture", icon: Trees },
     { id: "tools", name: "Garden Tools", icon: Droplets },
   ];
 
-  // ✅ Filters
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory =
+  const filtered = products.filter((p) => {
+    const byCat =
       selectedCategory === "all" ||
-      product.category?.toLowerCase() === selectedCategory;
-    const matchesSearch = product.name
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+      p.category?.toLowerCase() === selectedCategory;
 
-    let matchesPrice = true;
+    const bySearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
+
+    let byPrice = true;
     if (priceRange !== "all") {
       const [min, max] =
-        priceRange === "5000+"
-          ? [5000, Infinity]
-          : priceRange.split("-").map(Number);
-      matchesPrice = product.price >= min && product.price <= max;
+        priceRange === "5000+" ? [5000, Infinity] : priceRange.split("-").map(Number);
+      byPrice = p.price >= min && p.price <= max;
     }
 
-    return matchesCategory && matchesSearch && matchesPrice;
+    return byCat && bySearch && byPrice;
   });
 
-  // ✅ Sorting
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
+  const sortedProducts = [...filtered].sort((a, b) => {
     if (sortBy === "price-low") return a.price - b.price;
     if (sortBy === "price-high") return b.price - a.price;
     return 0;
   });
 
-  // ✅ Product Click
   const handleProductClick = (product: Product) => {
     navigate(`/product/${product.id}`, { state: { product } });
   };
@@ -121,50 +116,52 @@ const HomeGarden: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-600">
-        Loading Home & Garden products...
+        Loading Home & Garden...
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      {/* 🌿 Hero Section */}
-      <section className="bg-gradient-to-r from-green-600 to-emerald-500 text-white py-20 shadow-lg">
+
+      {/* 🌿 Hero Section (Same Style as Fashion) */}
+      <section className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-12 md:py-20 shadow-lg">
         <div className="container mx-auto px-4 text-center">
-          <h1 className="text-5xl font-bold mb-6">Home & Garden</h1>
-          <p className="text-xl opacity-90 max-w-2xl mx-auto">
-            Discover sustainable, stylish, and eco-friendly essentials for your
-            beautiful home.
+          <h1 className="text-3xl md:text-5xl font-bold mb-4 md:mb-6">
+            Home & Garden
+          </h1>
+          <p className="text-base md:text-xl opacity-90 max-w-2xl mx-auto px-4">
+            Refresh your home with natural, stylish and eco-friendly essentials.
           </p>
         </div>
       </section>
 
-      {/* 🌸 Category Buttons */}
-      <section className="py-8 border-b border-border">
+      {/* 🌿 Categories – EXACT as Fashion (Sticky + Scrollable on Mobile) */}
+      <section className="py-4 md:py-8 border-b border-border bg-white sticky top-0 z-10 shadow-sm">
         <div className="container mx-auto px-4">
-          <div className="flex flex-wrap gap-4 justify-center">
-            {categories.map((category) => {
-              const IconComponent = category.icon;
+          <div className="flex overflow-x-auto gap-2 md:gap-4 md:flex-wrap md:justify-center pb-2 md:pb-0 scrollbar-hide">
+            {categories.map((cat) => {
+              const Icon = cat.icon;
               const count =
-                category.id === "all"
+                cat.id === "all"
                   ? products.length
                   : products.filter(
                       (p) =>
-                        p.category?.toLowerCase() === category.id.toLowerCase()
+                        p.category?.toLowerCase() === cat.id.toLowerCase()
                     ).length;
 
               return (
                 <Button
-                  key={category.id}
-                  variant={
-                    selectedCategory === category.id ? "default" : "outline"
-                  }
-                  onClick={() => setSelectedCategory(category.id)}
-                  className="flex items-center gap-2"
+                  key={cat.id}
+                  variant={selectedCategory === cat.id ? "default" : "outline"}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className="flex items-center gap-2 whitespace-nowrap flex-shrink-0 text-xs md:text-sm"
+                  size="sm"
                 >
-                  <IconComponent className="h-4 w-4" />
-                  {category.name}
-                  <Badge variant="secondary" className="ml-1">
+                  <Icon className="h-3 w-3 md:h-4 md:w-4" />
+                  <span className="hidden sm:inline">{cat.name}</span>
+                  <span className="sm:hidden">{cat.name.split(" ")[0]}</span>
+                  <Badge variant="secondary" className="ml-1 text-xs">
                     {count}
                   </Badge>
                 </Button>
@@ -174,23 +171,121 @@ const HomeGarden: React.FC = () => {
         </div>
       </section>
 
-      {/* 🪴 Search & Filters */}
-      <section className="py-8 border-b border-border">
+      {/* Search Bar (Same as Fashion) */}
+      <section className="py-4 md:py-6 border-b border-border bg-muted/20">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col lg:flex-row gap-6 items-center justify-between">
-            {/* Search */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                placeholder="Search home & garden..."
-                className="pl-10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+          <div className="relative max-w-2xl mx-auto">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <Input
+              placeholder="Search home & garden..."
+              className="pl-10 pr-4 h-12"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile Filter Button */}
+      <div className="md:hidden sticky top-[136px] z-10 bg-white border-b border-border">
+        <div className="container mx-auto px-4 py-3">
+          <Button
+            variant="outline"
+            className="w-full flex items-center justify-center gap-2"
+            onClick={() => setShowMobileFilters(!showMobileFilters)}
+          >
+            <Filter className="h-4 w-4" />
+            Filters & Sort
+            {(priceRange !== "all" || sortBy !== "featured") && (
+              <Badge variant="destructive" className="ml-2">
+                Active
+              </Badge>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Mobile Filters Drawer (Same as Fashion) */}
+      {showMobileFilters && (
+        <div className=" bg-black/50 z-50 md:hidden">
+          <div className="bg-white rounded-t-2xl p-6 max-h-[80vh] overflow-y-auto">
+
+            {/* Header */}
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold">Filters & Sort</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowMobileFilters(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
             </div>
 
-            {/* Price & Sort */}
-            <div className="flex items-center gap-4 flex-wrap">
+            {/* Price Range */}
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium mb-2">Price Range</label>
+                <Select value={priceRange} onValueChange={setPriceRange}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Price Range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Prices</SelectItem>
+                    <SelectItem value="0-1000">Under ₹1,000</SelectItem>
+                    <SelectItem value="1000-3000">₹1,000 - ₹3,000</SelectItem>
+                    <SelectItem value="3000-5000">₹3,000 - ₹5,000</SelectItem>
+                    <SelectItem value="5000+">Over ₹5,000</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Sort */}
+              <div>
+                <label className="block text-sm font-medium mb-2">Sort By</label>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Sort By" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="featured">Featured</SelectItem>
+                    <SelectItem value="price-low">Price: Low to High</SelectItem>
+                    <SelectItem value="price-high">Price: High to Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setPriceRange("all");
+                    setSortBy("featured");
+                  }}
+                >
+                  Reset
+                </Button>
+
+                <Button
+                  className="flex-1"
+                  onClick={() => setShowMobileFilters(false)}
+                >
+                  Apply Filters
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop Filters (Same as Fashion) */}
+      <section className="hidden md:block py-6 border-b border-border">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between gap-4">
+
+            {/* Left Filters */}
+            <div className="flex items-center gap-4">
               <Select value={priceRange} onValueChange={setPriceRange}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Price Range" />
@@ -214,44 +309,45 @@ const HomeGarden: React.FC = () => {
                   <SelectItem value="price-high">Price: High to Low</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
 
-              {/* Grid / List */}
-              <div className="flex bg-muted rounded-lg p-1">
-                <Button
-                  variant={viewMode === "grid" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("grid")}
-                  className="h-8 w-8 p-0"
-                >
-                  <Grid3X3 className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant={viewMode === "list" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                  className="h-8 w-8 p-0"
-                >
-                  <List className="h-4 w-4" />
-                </Button>
-              </div>
+            {/* Right View Mode */}
+            <div className="flex bg-muted rounded-lg p-1">
+              <Button
+                variant={viewMode === "grid" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("grid")}
+                className="h-8 w-8 p-0"
+              >
+                <Grid3X3 className="h-4 w-4" />
+              </Button>
+
+              <Button
+                variant={viewMode === "list" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setViewMode("list")}
+                className="h-8 w-8 p-0"
+              >
+                <List className="h-4 w-4" />
+              </Button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 🌼 Product Grid */}
-      <main className="py-12">
+      {/* Product Grid */}
+      <main className="py-6 md:py-12">
         <div className="container mx-auto px-4">
-          <h2 className="text-2xl font-bold mb-8 text-center">
-            {filteredProducts.length > 0
-              ? `${filteredProducts.length} Products Found`
-              : "No products available in Home & Garden."}
+          <h2 className="text-xl md:text-2xl font-bold mb-6 md:mb-8 text-center">
+            {filtered.length > 0
+              ? `${filtered.length} Products Found`
+              : "No products found in this category"}
           </h2>
 
           <div
-            className={`grid gap-6 ${
+            className={`grid gap-4 md:gap-6 ${
               viewMode === "grid"
-                ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                ? "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                 : "grid-cols-1"
             }`}
           >
@@ -259,7 +355,7 @@ const HomeGarden: React.FC = () => {
               <div
                 key={product.id}
                 onClick={() => handleProductClick(product)}
-                className="cursor-pointer transform hover:scale-[1.02] transition-all duration-300"
+                className="cursor-pointer transform hover:scale-[1.02] transition-all active:scale-95"
               >
                 <ProductCard product={product} />
               </div>
@@ -268,50 +364,55 @@ const HomeGarden: React.FC = () => {
         </div>
       </main>
 
-      {/* 🌳 Info Section */}
-      <section className="py-16 bg-muted/30">
+      {/* Info Section */}
+      <section className="py-12 md:py-16 bg-muted/30">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-4">
+          <h2 className="text-2xl md:text-3xl font-bold mb-4 md:mb-6">
             Why Choose Our Home & Garden?
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-12">
-            We bring eco-friendly, high-quality designs to make your home and
-            garden a peaceful retreat.
+          <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto mb-8 md:mb-12">
+            Eco-friendly, stylish and built to bring nature into your home.
           </p>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <Card className="text-center bg-card shadow-md hover:shadow-lg transition">
-              <CardContent className="p-8">
-                <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-                  <Flower2 className="h-8 w-8 text-white" />
+              <CardContent className="p-6 md:p-8">
+                <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full w-14 h-14 md:w-16 md:h-16 flex items-center justify-center mx-auto mb-4 md:mb-6">
+                  <Flower2 className="h-6 w-6 md:h-8 md:w-8 text-white" />
                 </div>
-                <h3 className="text-xl font-bold mb-4">Sustainable Design</h3>
-                <p className="text-muted-foreground">
-                  Products built from eco-friendly materials that last.
+                <h3 className="text-lg md:text-xl font-bold mb-3 md:mb-4">
+                  Natural Decor
+                </h3>
+                <p className="text-sm md:text-base text-muted-foreground">
+                  Beautiful home decor made from nature-friendly materials.
                 </p>
               </CardContent>
             </Card>
 
             <Card className="text-center bg-card shadow-md hover:shadow-lg transition">
-              <CardContent className="p-8">
-                <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-                  <Sprout className="h-8 w-8 text-white" />
+              <CardContent className="p-6 md:p-8">
+                <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full w-14 h-14 md:w-16 md:h-16 flex items-center justify-center mx-auto mb-4 md:mb-6">
+                  <Sprout className="h-6 w-6 md:h-8 md:w-8 text-white" />
                 </div>
-                <h3 className="text-xl font-bold mb-4">Nature-Inspired</h3>
-                <p className="text-muted-foreground">
-                  Bring a fresh, natural vibe to every corner of your home.
+                <h3 className="text-lg md:text-xl font-bold mb-3 md:mb-4">
+                  Fresh Plants
+                </h3>
+                <p className="text-sm md:text-base text-muted-foreground">
+                  Bring life into your space with our curated plant collection.
                 </p>
               </CardContent>
             </Card>
 
             <Card className="text-center bg-card shadow-md hover:shadow-lg transition">
-              <CardContent className="p-8">
-                <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-                  <Trees className="h-8 w-8 text-white" />
+              <CardContent className="p-6 md:p-8">
+                <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full w-14 h-14 md:w-16 md:h-16 flex items-center justify-center mx-auto mb-4 md:mb-6">
+                  <Trees className="h-6 w-6 md:h-8 md:w-8 text-white" />
                 </div>
-                <h3 className="text-xl font-bold mb-4">Quality Craftsmanship</h3>
-                <p className="text-muted-foreground">
-                  Each piece is carefully made for long-lasting beauty.
+                <h3 className="text-lg md:text-xl font-bold mb-3 md:mb-4">
+                  Quality Craftsmanship
+                </h3>
+                <p className="text-sm md:text-base text-muted-foreground">
+                  Durable, premium materials for long-lasting style.
                 </p>
               </CardContent>
             </Card>
