@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { auth } from "@/firebase/firebase";
+import { signOut } from "firebase/auth";
 import md5 from "md5";
 
 interface UserData {
@@ -122,13 +124,19 @@ const Header = () => {
   };
 
   // Handle logout
-  const handleLogout = () => {
-    if (window.confirm("Are you sure you want to logout?")) {
-      localStorage.removeItem("user");
-      localStorage.removeItem("cart");
-      setShowUserMenu(false);
-      window.location.href = "/";
+  const handleLogout = async () => {
+    if (!window.confirm("Are you sure you want to logout?")) return;
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.warn("Firebase signOut failed:", err);
     }
+    // Prevent any automatic re-login; fully end this session
+    localStorage.setItem("forceLogout", "true");
+    localStorage.removeItem("user");
+    localStorage.removeItem("cart");
+    setShowUserMenu(false);
+    window.location.href = "/";
   };
 
   // Protected navigation

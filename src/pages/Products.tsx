@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "/bro-bussiness/bro-boss-commerce/src/firebase/firebase";
+import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
+import { db } from "@/firebase/firebase";
 import { useNavigate } from "react-router-dom";
 import { Search, Grid3X3, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,31 +40,35 @@ const Products: React.FC = () => {
 
   // ✅ Fetch all products from Firestore
   useEffect(() => {
-    const fetchAllProducts = async () => {
-      try {
-        let allProducts: Product[] = [];
+    const categoryData: Record<string, Product[]> = {};
+    const unsubscribes = firestoreCategories.map((category) => {
+      const q = query(
+        collection(db, "products", category, "items"),
+        orderBy("createdAt", "desc")
+      );
 
-        for (const category of firestoreCategories) {
-          const querySnapshot = await getDocs(collection(db, "products", category, "items"));
-
-          const categoryProducts = querySnapshot.docs.map((doc) => ({
+      return onSnapshot(
+        q,
+        (snapshot) => {
+          categoryData[category] = snapshot.docs.map((doc) => ({
             id: doc.id,
             category,
             ...doc.data(),
           })) as Product[];
 
-          allProducts = [...allProducts, ...categoryProducts];
+          setProducts(Object.values(categoryData).flat());
+          setLoading(false);
+        },
+        (error) => {
+          console.error("❌ Error fetching all products:", error);
+          setLoading(false);
         }
+      );
+    });
 
-        setProducts(allProducts);
-      } catch (error) {
-        console.error("❌ Error fetching all products:", error);
-      } finally {
-        setLoading(false);
-      }
+    return () => {
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
     };
-
-    fetchAllProducts();
   }, []);
 
   // ✅ Filter by category + search term

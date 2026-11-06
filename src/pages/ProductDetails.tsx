@@ -20,7 +20,7 @@ import { db } from "@/firebase/firebase";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/firebase/firebase";
-import { setDoc, updateDoc, getDoc, doc } from "firebase/firestore";
+import { setDoc, updateDoc, getDoc, doc, deleteDoc } from "firebase/firestore";
 
 
 type Product = {
@@ -110,37 +110,52 @@ const ProductDetails = () => {
     fetchProduct();
   }, [id]);
 
-  // ✅ Add to Cart (Local Storage Logic)
+  useEffect(() => {
+    const checkWishlist = async () => {
+      if (!product || !auth.currentUser) {
+        setIsWishlisted(false);
+        return;
+      }
+      const wishlistRef = doc(db, "users", auth.currentUser.uid, "wishlist", product.id);
+      const wishlistSnap = await getDoc(wishlistRef);
+      setIsWishlisted(wishlistSnap.exists());
+    };
+
+    checkWishlist();
+  }, [product]);
+
+  // ✅ Add to Cart (requires auth)
   const handleAddToCart = () => {
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      alert("Please login first");
-      navigate("/login");
-      return;
-    }
+    requireAuth(async () => {
+      const user = auth.currentUser;
+      if (!user) {
+        // fallback
+        alert("Please login first");
+        navigate("/signin");
+        return;
+      }
 
-    const cartRef = doc(db, "users", user.uid, "cart", product.id);
+      const cartRef = doc(db, "users", user.uid, "cart", product.id);
+      const existing = await getDoc(cartRef);
 
-    const existing = await getDoc(cartRef);
+      if (existing.exists()) {
+        await updateDoc(cartRef, {
+          quantity: (existing.data().quantity || 1) + quantity,
+        });
+      } else {
+        await setDoc(cartRef, {
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images?.[0] || "/placeholder.jpg",
+          quantity: quantity,
+        });
+      }
 
-    if (existing.exists()) {
-      await updateDoc(cartRef, {
-        quantity: (existing.data().quantity || 1) + quantity,
-      });
-    } else {
-      await setDoc(cartRef, {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images?.[0] || "/placeholder.jpg",
-        quantity: quantity,
-      });
-    }
-
-    alert("Added to cart");
-    navigate("/cart");
-  });
-};
+      alert("Added to cart");
+      navigate("/cart");
+    });
+  };
 
   const handleBuyNow = () => {
     if (!product) return;
@@ -150,7 +165,33 @@ const ProductDetails = () => {
   };
 
   const handleWishlist = () => {
-    requireAuth(() => setIsWishlisted(!isWishlisted));
+    requireAuth(async () => {
+      if (!product) return;
+      const user = auth.currentUser;
+      if (!user) {
+        alert("Please login first");
+        navigate("/signin");
+        return;
+      }
+
+      const wishlistRef = doc(db, "users", user.uid, "wishlist", product.id);
+      const wishlistSnap = await getDoc(wishlistRef);
+      if (wishlistSnap.exists()) {
+        await deleteDoc(wishlistRef);
+        setIsWishlisted(false);
+        alert("Removed from wishlist");
+      } else {
+        await setDoc(wishlistRef, {
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images?.[0] || "/placeholder.jpg",
+          category: product.category,
+        });
+        setIsWishlisted(true);
+        alert("Added to wishlist");
+      }
+    });
   };
 
   const handleShare = () => {

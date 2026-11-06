@@ -12,28 +12,10 @@ const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({ children }) =
   useEffect(() => {
     const checkAdmin = () => {
       try {
-        const userRaw = localStorage.getItem("user");
-
-        if (!userRaw) {
-          setIsAuthorized(false);
-          setLoading(false);
-          return;
-        }
-
-        const user = JSON.parse(userRaw);
-
-        // ✅ Only these emails are allowed as admins
-        const allowedAdmins = [
-          "darjiharsh2005@gmail.com",
-          "vicky@gmail.com",
-          "hardik@gmail.com",
-        ];
-
-        if (allowedAdmins.includes(user.email)) {
-          setIsAuthorized(true);
-        } else {
-          setIsAuthorized(false);
-        }
+        // Admin auth is stored locally after successful admin login
+        const adminFlag = localStorage.getItem("adminAuth") === "true";
+        if (adminFlag) setIsAuthorized(true);
+        else setIsAuthorized(false);
       } catch (error) {
         console.error("Error verifying admin access:", error);
         setIsAuthorized(false);
@@ -54,7 +36,7 @@ const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({ children }) =
   }
 
   if (!isAuthorized) {
-    return <Navigate to="/signin" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   return <>{children}</>;

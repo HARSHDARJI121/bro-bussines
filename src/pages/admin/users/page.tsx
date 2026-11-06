@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { collection, getDocs, updateDoc, doc, deleteDoc } from "firebase/firestore";
-import { db } from "/bro-bussiness/bro-boss-commerce/src/firebase/firebase";
+import { db } from "@/firebase/firebase";
 import { Button } from "@/components/ui/button";
 import { UserCheck, UserX, Trash2 } from "lucide-react";
 

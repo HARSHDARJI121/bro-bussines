@@ -35,6 +35,13 @@ import AdminProducts from "./pages/admin/products/page";
 import AdminOrders from "./pages/admin/orders/page";
 import AdminUsers from "./pages/admin/users/page";
 import AdminProductsAddProduct from "./pages/admin/products/Addproduct";
+import AdminProductsEditProduct from "./pages/admin/products/Editproduct";
+import AdminLogin from "./pages/admin/login/AdminLogin";
+import Profile from "./pages/Profile";
+import Orders from "./pages/Orders";
+import Wishlist from "./pages/Wishlist";
+import Settings from "./pages/Settings";
+import Delivery from "./pages/Delivery";
 
 // Components
 import Header from "./components/Header";
@@ -51,15 +58,15 @@ const LoadingSpinner = () => (
 );
 
 const DebugInfo = () => {
-  const location = useLocation();
-  if (process.env.NODE_ENV !== "development") return null;
+  // const location = useLocation();
+  // if (process.env.NODE_ENV !== "development") return null;
 
-  return (
-    <div className="fixed bottom-4 left-4 bg-black text-white p-2 rounded text-xs z-50 opacity-75 max-w-xs">
-      <div>Path: {location.pathname}</div>
-      <div>Search: {location.search || "none"}</div>
-    </div>
-  );
+  // return (
+  //   <div className="fixed bottom-4 left-4 bg-black text-white p-2 rounded text-xs z-50 opacity-75 max-w-xs">
+  //     <div>Path: {location.pathname}</div>
+  //     <div>Search: {location.search || "none"}</div>
+  //   </div>
+  // );
 };
 
 class ErrorBoundary extends React.Component {
@@ -143,8 +150,14 @@ const AppContent = () => (
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signin-test" element={<SimpleSignInTest />} />
           <Route path="/complete-registration" element={<CompleteRegistration />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/delivery" element={<Delivery />} />
 
           {/* Admin Protected Routes */}
+          <Route path="/admin/login" element={<AdminLogin />} />
           <Route
             path="/admin"
             element={
@@ -182,6 +195,14 @@ const AppContent = () => (
             element={
               <ProtectedAdminRoute>
                 <AdminProductsAddProduct />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/products/edit/:id"
+            element={
+              <ProtectedAdminRoute>
+                <AdminProductsEditProduct />
               </ProtectedAdminRoute>
             }
           />

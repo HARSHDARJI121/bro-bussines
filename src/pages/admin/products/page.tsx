@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
-import { db } from "/bro-bussiness/bro-boss-commerce/src/firebase/firebase";
+import { collection, getDocs } from "firebase/firestore";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { db } from "@/firebase/firebase";
 import { Button } from "@/components/ui/button";
 import {
   PlusCircle,
@@ -25,6 +26,7 @@ interface Product {
   name: string;
   price: number;
   category: string;
+  categoryId: string;
   image: string;
   createdAt?: any;
   description?: string;
@@ -37,6 +39,7 @@ const AdminProducts: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const navigate = useNavigate();
 
   // ✅ Firestore categories
@@ -47,6 +50,16 @@ const AdminProducts: React.FC = () => {
     "home-&-garden",
     "sports",
   ];
+
+  // ✅ Check admin authentication
+  useEffect(() => {
+    const adminAuth = localStorage.getItem("adminAuth");
+    if (adminAuth !== "true") {
+      navigate("/admin/login");
+    } else {
+      setIsAdmin(true);
+    }
+  }, [navigate]);
 
   // ✅ Fetch products from Firestore
   const fetchProducts = async () => {
@@ -63,8 +76,8 @@ const AdminProducts: React.FC = () => {
 
         const categoryProducts = querySnapshot.docs.map((docSnap) => ({
           id: docSnap.id,
-          category,
           ...docSnap.data(),
+          categoryId: category,
         })) as Product[];
 
         allProducts = [...allProducts, ...categoryProducts];
@@ -88,8 +101,10 @@ const AdminProducts: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    if (isAdmin) {
+      fetchProducts();
+    }
+  }, [isAdmin]);
 
   // ✅ Filtering logic (Category + Search)
   useEffect(() => {
@@ -110,19 +125,44 @@ const AdminProducts: React.FC = () => {
     setFilteredProducts(temp);
   }, [selectedCategory, searchQuery, products]);
 
-  // ✅ Delete product
+  // ✅ Delete product via callable Cloud Function (performs cascade with Admin privileges)
   const handleDelete = async (id: string, category: string) => {
-    if (window.confirm("🗑️ Are you sure you want to delete this product?")) {
-      try {
-        await deleteDoc(doc(db, "products", category, "items", id));
-        setProducts((prev) => prev.filter((p) => p.id !== id));
-        alert("✅ Product deleted successfully!");
-      } catch (err) {
-        console.error("Error deleting product:", err);
-        alert("❌ Failed to delete product. Please try again.");
+    if (!window.confirm("🗑️ Are you sure you want to delete this product? It will be removed from all users' carts and wishlists.")) return;
+
+    try {
+      const functions = getFunctions();
+      const deleteProduct = httpsCallable(functions, "deleteProduct");
+      const adminPass = (() => {
+        try { return sessionStorage.getItem("adminPass"); } catch (e) { return null; }
+      })();
+
+      const res = await deleteProduct({ productId: id, category, adminPass });
+      if (res.data && res.data.success) {
+        setProducts((prev) =>
+          prev.filter((product) => product.id !== id || product.categoryId !== category)
+        );
+        alert("✅ Product deleted successfully and removed from all users' carts and wishlists!");
+      } else {
+        console.error("Delete function response:", res.data);
+        alert("❌ Delete failed: " + (res.data?.message || "Unknown error"));
       }
+    } catch (err: any) {
+      console.error("Error calling delete function:", err);
+      alert("❌ Failed to delete product. See console for details.");
     }
   };
+
+  // ✅ Loading State
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Verifying admin access...</p>
+        </div>
+      </div>
+    );
+  }
 
   // ✅ Loading State
   if (loading) {
@@ -260,7 +300,7 @@ const AdminProducts: React.FC = () => {
                       className="hover:bg-blue-50 hover:text-blue-600 hover:border-blue-600"
                       onClick={() =>
                         navigate(`/admin/products/edit/${product.id}`, {
-                          state: { category: product.category },
+                          state: { category: product.categoryId },
                         })
                       }
                     >
@@ -271,7 +311,7 @@ const AdminProducts: React.FC = () => {
                       variant="destructive"
                       size="sm"
                       className="hover:bg-red-600"
-                      onClick={() => handleDelete(product.id, product.category)}
+                      onClick={() => handleDelete(product.id, product.categoryId)}
                     >
                       <Trash2 className="h-4 w-4 mr-1" /> Delete
                     </Button>

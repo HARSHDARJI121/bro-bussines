@@ -22,32 +22,35 @@ const HeroSection = () => {
             {[...Array(5)].map((_, i) => (
               <Star key={i} className="h-5 w-5 fill-secondary text-secondary" />
             ))}
-            <span className="text-secondary ml-2 font-medium">Trusted by 10,000+ customers</span>
+            <span className="text-secondary ml-2 font-medium">
+              Trusted by 10,000+ customers
+            </span>
           </div>
-          
+
           <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
             Welcome to
             <span className="block text-secondary">Jenico Mart</span>
           </h1>
-          
+
           <p className="text-xl mb-8 opacity-90 leading-relaxed">
-            Discover premium products with exceptional quality. From electronics to fashion, 
-            we bring you the best deals with fast, reliable delivery.
+            Discover premium products with exceptional quality. From electronics
+            to fashion, we bring you the best deals with fast, reliable
+            delivery.
           </p>
-          
+
           <div className="flex flex-col sm:flex-row gap-4">
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="bg-gradient-secondary hover:shadow-glow transition-smooth text-primary font-semibold"
             >
               Shop Now
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
-            
-            <Button 
-              size="lg" 
-              variant="outline" 
-              className="border-white text-white hover:bg-white hover:text-primary transition-smooth"
+
+            <Button
+              size="lg"
+              variant="outline"
+              className="border-white text-black bg-white hover:bg-transparent hover:text-white hover:border-white focus:ring-0 active:bg-transparent"
             >
               Explore Categories
             </Button>
